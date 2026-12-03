@@ -69,3 +69,24 @@ export function separarFormulas(texto) {
   empurrarTexto();
   return partes;
 }
+
+// Expoente e índice digitados de forma simples, fora do $...$ (para o professor não
+// precisar saber LaTeX):
+//   2^2   x^{n+1}   10^-3   → expoente (sobrescrito)
+//   H_{2}O                  → índice (subscrito; só com chaves, para não mexer em "nome_arquivo")
+// Divide em pedaços { tipo: 'texto' | 'sup' | 'sub', valor }.
+export function separarIndices(texto) {
+  const partes = [];
+  const re = /\^\{([^{}]+)\}|\^(-?[0-9A-Za-z]+)|_\{([^{}]+)\}/g;
+  let ultimo = 0;
+  let m;
+  while ((m = re.exec(texto))) {
+    if (m.index === 0) continue; // precisa de uma base antes (2^2, x^n)
+    if (m.index > ultimo) partes.push({ tipo: 'texto', valor: texto.slice(ultimo, m.index) });
+    if (m[3] !== undefined) partes.push({ tipo: 'sub', valor: m[3] });
+    else partes.push({ tipo: 'sup', valor: m[1] ?? m[2] });
+    ultimo = re.lastIndex;
+  }
+  if (ultimo < texto.length) partes.push({ tipo: 'texto', valor: texto.slice(ultimo) });
+  return partes;
+}

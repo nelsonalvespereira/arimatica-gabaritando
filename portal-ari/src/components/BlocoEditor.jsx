@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { ImagePlus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { criarBloco } from '../lib/blocos';
 
@@ -27,6 +27,21 @@ export default function BlocoEditor({ blocos, onChange, compact = false }) {
     onChange(novos);
   };
 
+  // Botões x² / x₂: envolvem o trecho selecionado (ou abrem espaço no cursor)
+  // em ^{...} ou _{...}. Ex.: digita 2, clica x², digita 2 → aparece 2² para o aluno.
+  const refs = useRef({});
+  const indice = (bloco, marca) => {
+    const el = refs.current[bloco.id];
+    const valor = bloco.valor || '';
+    const ini = el ? el.selectionStart : valor.length;
+    const fim = el ? el.selectionEnd : valor.length;
+    const selecionado = valor.slice(ini, fim);
+    const novo = `${valor.slice(0, ini)}${marca}{${selecionado}}${valor.slice(fim)}`;
+    atualizar(bloco.id, { valor: novo });
+    const cursor = ini + marca.length + 1 + selecionado.length + (selecionado ? 1 : 0);
+    requestAnimationFrame(() => { if (el) { el.focus(); el.setSelectionRange(cursor, cursor); } });
+  };
+
   const imgSize = compact ? 'h-8' : 'h-10';
   const inputPad = compact ? 'p-2 text-sm' : 'p-2 text-sm';
 
@@ -37,14 +52,25 @@ export default function BlocoEditor({ blocos, onChange, compact = false }) {
           {!compact && <span className="text-xs font-bold text-slate-400 w-5 shrink-0">#{index + 1}</span>}
 
           {bloco.tipo === 'texto' ? (
+            <div className="flex-1 flex items-start gap-1.5">
             <textarea
+              ref={(el) => { refs.current[bloco.id] = el; }}
               required
               rows={Math.min(8, Math.max(1, Math.ceil((bloco.valor || '').length / 90) + ((bloco.valor || '').match(/\n/g) || []).length))}
               value={bloco.valor}
               onChange={(e) => atualizar(bloco.id, { valor: e.target.value })}
-              placeholder="Trecho de texto... (fórmula entre $, ex.: $x^2$)"
+              placeholder="Trecho de texto... (expoente: 2^2 ou botão x²)"
               className={`flex-1 ${inputPad} bg-white border border-slate-200 rounded-lg outline-none focus:border-brand-orange resize-y`}
             />
+              <div className="flex flex-col gap-1 shrink-0">
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => indice(bloco, '^')} title="Expoente: selecione o número (ou clique e digite) — ex.: 2²" aria-label="Expoente" className="w-8 h-7 rounded-md border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:border-brand-orange hover:text-brand-orange cursor-pointer">
+                  x<sup>2</sup>
+                </button>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => indice(bloco, '_')} title="Índice: ex.: H₂O" aria-label="Índice" className="w-8 h-7 rounded-md border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:border-brand-orange hover:text-brand-orange cursor-pointer">
+                  x<sub>2</sub>
+                </button>
+              </div>
+            </div>
           ) : bloco.tipo === 'tabela' ? (
             <div className="flex-1">
               <textarea
