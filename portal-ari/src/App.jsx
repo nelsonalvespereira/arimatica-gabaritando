@@ -49,6 +49,7 @@ import PlanoEstudos from './pages/PlanoEstudos';
 import AssuntosEnem from './pages/AssuntosEnem';
 import CadernoErros from './pages/Cadernoerros';
 import Favoritos from './pages/Favoritos';
+import MinhasAnotacoes from './pages/MinhasAnotacoes';
 import Ranking from './pages/Ranking';
 import NaoEncontrada from './pages/NaoEncontrada';
 import { AvisosProvider } from './components/Avisos';
@@ -90,6 +91,7 @@ function App() {
           <Route path="/assuntos-enem" element={<SubscriptionRoute><AssuntosEnem /></SubscriptionRoute>} />
           <Route path="/caderno-erros" element={<SubscriptionRoute><CadernoErros /></SubscriptionRoute>} />
           <Route path="/favoritos" element={<SubscriptionRoute><Favoritos /></SubscriptionRoute>} />
+          <Route path="/anotacoes" element={<SubscriptionRoute><MinhasAnotacoes /></SubscriptionRoute>} />
           <Route path="/ranking" element={<SubscriptionRoute><Ranking /></SubscriptionRoute>} />
 
           {/* Rotas do admin — exigem login E is_admin = true */}

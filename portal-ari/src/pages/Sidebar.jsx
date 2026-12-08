@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, FileText, ListOrdered, Target, PlayCircle, Radio, TrendingUp,
   Trophy, LogOut, Calendar, AlertCircle, Bookmark, ShoppingBag,
-  ShieldCheck,
+  ShieldCheck, NotebookPen,
 } from 'lucide-react';
 import BarraNavMobile from '../components/BarraNavMobile';
 import { useAuth } from '../hooks/useAuth';
@@ -14,6 +14,7 @@ const NAV_ITEMS_SECONDARY = [
   { to: '/ranking', label: 'Ranking', icon: Trophy },
   { to: '/plano-estudos', label: 'Plano de Estudos', icon: Calendar },
   { to: '/caderno-erros', label: 'Caderno de Erros', icon: AlertCircle },
+  { to: '/anotacoes', label: 'Minhas Anotações', icon: NotebookPen },
   { to: '/favoritos', label: 'Favoritos', icon: Bookmark },
 ];
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Search, Filter, BookOpen, ChevronDown, ChevronRight, ChevronLeft,
-  MessageSquare, Bookmark, FileText, Loader2, Folder, SlidersHorizontal, X
+  MessageSquare, Bookmark, FileText, Loader2, Folder, SlidersHorizontal, X, NotebookPen
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import Sidebar from './Sidebar';
@@ -11,6 +11,8 @@ import { useQuestoes } from '../hooks/useQuestoes';
 import { supabase } from '../lib/supabaseClient';
 import { ordenarQuestoes } from '../lib/ordemQuestoes';
 import NavegadorQuestoes from '../components/NavegadorQuestoes';
+import PainelAnotacoes from '../components/PainelAnotacoes';
+import { useAnotacao } from '../hooks/useAnotacoes';
 
 import { useAvisos } from '../components/Avisos';
 const ROTULO_DIFICULDADE = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
@@ -87,6 +89,8 @@ export default function BancoQuestoes() {
   }, [questoes, assuntosArvore]);
 
   const questaoAtual = questoesOrdenadas[pagina];
+  const [anotacoesAbertas, setAnotacoesAbertas] = useState(false);
+  const anotacao = useAnotacao(questaoAtual?.id);
 
   const alternarFavorito = () => {
     setFavoritado(!favoritado);
@@ -318,7 +322,8 @@ export default function BancoQuestoes() {
 
         <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
           {/* BARRA DE FILTROS */}
-          <div className="hidden md:flex w-72 bg-white border-r border-slate-200 overflow-y-auto shrink-0 p-5 flex-col gap-6">
+          {/* com o bloquinho aberto, os filtros saem da frente (menos em telas bem largas) */}
+          <div className={`hidden ${anotacoesAbertas ? '2xl:flex' : 'md:flex'} w-72 bg-white border-r border-slate-200 overflow-y-auto shrink-0 p-5 flex-col gap-6`}>
             {painelFiltros}
           </div>
 
@@ -458,6 +463,23 @@ export default function BancoQuestoes() {
                           </span>
                         )}
                       </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setAnotacoesAbertas((v) => !v)}
+                        aria-pressed={anotacoesAbertas}
+                        title="Minhas anotações desta questão"
+                        className={`relative h-9 px-3 -my-1 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          anotacoesAbertas
+                            ? 'border-brand-orange bg-orange-50 text-brand-orange'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-brand-orange hover:text-brand-orange'
+                        }`}
+                      >
+                        <NotebookPen className="w-4 h-4" /> Anotações
+                        {anotacao.existe && (
+                          <span className="w-2 h-2 rounded-full bg-brand-orange" aria-label="(tem anotação)" />
+                        )}
+                      </button>
                       <button
                         onClick={alternarFavorito}
                         className={`p-1 -m-1 shrink-0 transition-colors cursor-pointer ${favoritado ? 'text-brand-orange' : 'text-slate-400 hover:text-brand-orange'}`}
@@ -465,6 +487,7 @@ export default function BancoQuestoes() {
                       >
                         <Bookmark className="w-4.5 h-4.5" fill={favoritado ? 'currentColor' : 'none'} />
                       </button>
+                      </div>
                     </div>
 
                     <div
@@ -598,6 +621,16 @@ export default function BancoQuestoes() {
               )}
             </div>
           </div>
+
+          {/* BLOQUINHO DE ANOTAÇÕES (coluna no computador, gaveta de baixo no celular) */}
+          {anotacoesAbertas && questaoAtual && (
+            <PainelAnotacoes
+              anotacao={anotacao}
+              numero={pagina + 1}
+              questaoId={questaoAtual.id}
+              onFechar={() => setAnotacoesAbertas(false)}
+            />
+          )}
         </div>
       </main>
     </div>
