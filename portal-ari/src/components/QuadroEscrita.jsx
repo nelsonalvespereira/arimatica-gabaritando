@@ -231,7 +231,7 @@ export default function QuadroEscrita({ tracos, onChange }) {
             onPointerUp={aoSoltar}
             onPointerCancel={aoSoltar}
             onContextMenu={(e) => e.preventDefault()}
-            className={`rounded-xl border border-orange-200 shadow-xs select-none ${ferramenta === 'borracha' ? 'cursor-cell' : 'cursor-crosshair'}`}
+            className={`rounded-sm shadow-md select-none ${ferramenta === 'borracha' ? 'cursor-cell' : 'cursor-crosshair'}`}
             style={{ width: FOLHA.w * escala, height: FOLHA.h * escala, touchAction: 'none' }}
           />
         )}

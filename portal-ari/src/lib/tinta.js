@@ -10,7 +10,59 @@
 import { getStroke } from 'perfect-freehand';
 
 export const FOLHA = { w: 1000, h: 1300 };
-export const PAUTA = 52; // distância entre as linhas do caderno
+export const PAUTA = 50; // distância entre as linhas do caderno
+
+// Folha de caderno: espiral à esquerda, margem e cabeçalho vermelhos, linhas azuis.
+const PAPEL = {
+  cabecalho: 110, // linha vermelha de cima
+  margem: 145, // linha vermelha da esquerda
+  argolaX: 70,
+  argolaRaio: 20,
+  argolaPasso: 68,
+  azul: '#1D3FD6',
+  vermelho: '#E31B1B',
+};
+
+export function desenharPapel(ctx) {
+  const { w, h } = FOLHA;
+  // linhas azuis
+  ctx.strokeStyle = PAPEL.azul;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let y = PAPEL.cabecalho + PAUTA; y < h - 20; y += PAUTA) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+  }
+  ctx.stroke();
+  // cabeçalho e margem vermelhos
+  ctx.strokeStyle = PAPEL.vermelho;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(0, PAPEL.cabecalho);
+  ctx.lineTo(w, PAPEL.cabecalho);
+  ctx.moveTo(PAPEL.margem, 0);
+  ctx.lineTo(PAPEL.margem, h);
+  ctx.stroke();
+  // espiral: argola preta com o arame saindo pela borda
+  ctx.fillStyle = '#0B0B0B';
+  ctx.strokeStyle = '#0B0B0B';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  for (let y = 70; y < h - 30; y += PAPEL.argolaPasso) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(PAPEL.argolaX, y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(PAPEL.argolaX, y, PAPEL.argolaRaio, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.lineCap = 'butt';
+  // contorno da folha
+  ctx.strokeStyle = '#0B0B0B';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, w - 6, h - 6);
+}
 
 export const CORES = [
   { valor: '#0F172A', nome: 'Preto' },
@@ -123,21 +175,7 @@ export function desenharFolha(ctx, tracos, { escala, dpr = 1, pauta = true, atua
   ctx.fillRect(0, 0, W, H);
 
   ctx.setTransform(dpr * escala, 0, 0, dpr * escala, 0, 0);
-  if (pauta) {
-    ctx.strokeStyle = '#E0E7EF';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    for (let y = PAUTA * 2; y < FOLHA.h; y += PAUTA) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(FOLHA.w, y);
-    }
-    ctx.stroke();
-    ctx.strokeStyle = '#FBCFB0';
-    ctx.beginPath();
-    ctx.moveTo(90, 0);
-    ctx.lineTo(90, FOLHA.h);
-    ctx.stroke();
-  }
+  if (pauta) desenharPapel(ctx);
 
   for (const t of tracos) {
     let p = cachePath.get(t);
