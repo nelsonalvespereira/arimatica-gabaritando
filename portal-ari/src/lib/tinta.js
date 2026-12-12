@@ -12,56 +12,53 @@ import { getStroke } from 'perfect-freehand';
 export const FOLHA = { w: 1000, h: 1300 };
 export const PAUTA = 50; // distância entre as linhas do caderno
 
-// Folha de caderno: espiral à esquerda, margem e cabeçalho vermelhos, linhas azuis.
-const PAPEL = {
-  cabecalho: 110, // linha vermelha de cima
-  margem: 145, // linha vermelha da esquerda
-  argolaX: 70,
-  argolaRaio: 20,
-  argolaPasso: 68,
-  azul: '#1D3FD6',
-  vermelho: '#E31B1B',
+// Folha pautada simples: fundo levemente off-white, linhas azul-claras e margem vermelha.
+// As mesmas cores são usadas no fundo da aba "Digitar" (ver PAPEL_CSS).
+export const PAPEL = {
+  fundo: '#F7F5F6',
+  linha: '#A3C6CE',
+  margem: '#C8424C',
+  margemX: 100,
+  primeiraLinha: 40,
 };
 
 export function desenharPapel(ctx) {
   const { w, h } = FOLHA;
-  // linhas azuis
-  ctx.strokeStyle = PAPEL.azul;
-  ctx.lineWidth = 2.2;
+  ctx.fillStyle = PAPEL.fundo;
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = PAPEL.linha;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  for (let y = PAPEL.cabecalho + PAUTA; y < h - 20; y += PAUTA) {
+  for (let y = PAPEL.primeiraLinha; y < h; y += PAUTA) {
     ctx.moveTo(0, y);
     ctx.lineTo(w, y);
   }
   ctx.stroke();
-  // cabeçalho e margem vermelhos
-  ctx.strokeStyle = PAPEL.vermelho;
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = PAPEL.margem;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(0, PAPEL.cabecalho);
-  ctx.lineTo(w, PAPEL.cabecalho);
-  ctx.moveTo(PAPEL.margem, 0);
-  ctx.lineTo(PAPEL.margem, h);
+  ctx.moveTo(PAPEL.margemX, 0);
+  ctx.lineTo(PAPEL.margemX, h);
   ctx.stroke();
-  // espiral: argola preta com o arame saindo pela borda
-  ctx.fillStyle = '#0B0B0B';
-  ctx.strokeStyle = '#0B0B0B';
-  ctx.lineWidth = 7;
-  ctx.lineCap = 'round';
-  for (let y = 70; y < h - 30; y += PAPEL.argolaPasso) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(PAPEL.argolaX, y);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(PAPEL.argolaX, y, PAPEL.argolaRaio, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.lineCap = 'butt';
-  // contorno da folha
-  ctx.strokeStyle = '#0B0B0B';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, w - 6, h - 6);
+}
+
+// Mesmo papel em CSS, para o fundo do texto digitado.
+// alturaLinha precisa ser igual ao line-height do texto; as linhas rolam junto com o texto.
+export function papelCss(alturaLinha = 28, margemPx = 40, topo = 8) {
+  return {
+    backgroundColor: PAPEL.fundo,
+    backgroundImage: [
+      `linear-gradient(to right, transparent ${margemPx - 1}px, ${PAPEL.margem} ${margemPx - 1}px, ${PAPEL.margem} ${margemPx + 1}px, transparent ${margemPx + 1}px)`,
+      `linear-gradient(to bottom, transparent ${alturaLinha - 1}px, ${PAPEL.linha} ${alturaLinha - 1}px)`,
+    ].join(', '),
+    backgroundSize: `100% 100%, 100% ${alturaLinha}px`,
+    backgroundPosition: `0 0, 0 ${topo}px`,
+    backgroundRepeat: 'no-repeat, repeat-y',
+    backgroundAttachment: 'local',
+    lineHeight: `${alturaLinha}px`,
+    paddingTop: `${topo}px`,
+    paddingLeft: `${margemPx + 12}px`,
+  };
 }
 
 export const CORES = [

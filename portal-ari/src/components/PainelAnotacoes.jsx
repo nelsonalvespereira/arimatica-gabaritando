@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Type, PenLine, Loader2, Check, AlertTriangle } from 'lucide-react';
 import QuadroEscrita from './QuadroEscrita';
+import { papelCss } from '../lib/tinta';
 
 function rotuloStatus(status, salvoEm) {
   if (status === 'carregando') return { icone: Loader2, texto: 'Carregando...', cor: 'text-slate-400', gira: true };
@@ -62,7 +63,7 @@ export default function PainelAnotacoes({ anotacao, numero, questaoId, onFechar,
         <div className="px-4 md:px-5 pt-3 md:pt-5 pb-3 flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-black text-brand-orange tracking-widest">MEU BLOQUINHO</p>
-            <p className="text-base font-black text-slate-900">Anotações{numero ? ` da questão ${numero}` : ''}</p>
+            <p className="text-base font-black text-slate-900">Resolução {numero ? ` da questão ${numero}` : ''}</p>
           </div>
           <button
             type="button"
@@ -99,7 +100,8 @@ export default function PainelAnotacoes({ anotacao, numero, questaoId, onFechar,
                 disabled={!anotacao.pronto}
                 maxLength={20000}
                 placeholder="Ex.: desconto sobre desconto → multiplica os fatores (0,8 × 0,9)"
-                className="flex-1 min-h-[180px] w-full resize-none rounded-xl border border-orange-200 bg-white p-3 text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-2 focus:outline-brand-orange disabled:opacity-60"
+                className="flex-1 min-h-[180px] w-full resize-none rounded-md border border-slate-200 pr-3 pb-3 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-2 focus:outline-brand-orange disabled:opacity-60"
+                style={papelCss(28, 40, 8)}
               />
             </>
           ) : anotacao.pronto ? (
