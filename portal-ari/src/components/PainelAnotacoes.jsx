@@ -20,7 +20,7 @@ function rotuloStatus(status, salvoEm) {
 // - No computador: coluna ao lado da questão (ou gaveta à direita, com flutuante).
 // - No celular: sobe de baixo para cima por cima da questão.
 // anotacao = retorno do useAnotacao(questaoId) do componente pai.
-export default function PainelAnotacoes({ anotacao, numero, questaoId, onFechar, flutuante = false, mostrarLinkLista = true }) {
+export default function PainelAnotacoes({ anotacao, numero, questaoId, onFechar, flutuante = false, mostrarLinkLista = true, titulo }) {
   const [aba, setAba] = useState(() => (anotacao.tracos.length && !anotacao.texto ? 'mao' : 'texto'));
   // Anotação só com desenho: abre direto na aba de escrever à mão.
   const escolheuAba = useRef(false);
@@ -52,7 +52,7 @@ export default function PainelAnotacoes({ anotacao, numero, questaoId, onFechar,
         aria-hidden="true"
       />
       <aside
-        aria-label={`Minhas anotações${numero ? ` da questão ${numero}` : ''}`}
+        aria-label={titulo ?? `Minhas anotações${numero ? ` da questão ${numero}` : ''}`}
         className={`fixed inset-x-0 bottom-0 z-50 h-[85dvh] rounded-t-3xl shadow-2xl bg-[#FFFBF5] flex flex-col
           ${flutuante
             ? 'md:inset-x-auto md:right-0 md:top-0 md:h-full md:w-[460px] md:rounded-none md:border-l md:border-orange-200'
@@ -63,7 +63,7 @@ export default function PainelAnotacoes({ anotacao, numero, questaoId, onFechar,
         <div className="px-4 md:px-5 pt-3 md:pt-5 pb-3 flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-black text-brand-orange tracking-widest">MEU BLOQUINHO</p>
-            <p className="text-base font-black text-slate-900">Resolução {numero ? ` da questão ${numero}` : ''}</p>
+            <p className="text-base font-black text-slate-900">{titulo ?? <>Resolução {numero ? ` da questão ${numero}` : ''}</>}</p>
           </div>
           <button
             type="button"

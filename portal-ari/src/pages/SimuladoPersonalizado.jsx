@@ -7,6 +7,9 @@ import {
 import { useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import RenderBlocos from '../components/RenderBlocos';
+import BotaoAnotacoes from '../components/BotaoAnotacoes';
+import PainelAnotacoes from '../components/PainelAnotacoes';
+import { useAnotacao } from '../hooks/useAnotacoes';
 import { useGamificacao } from '../hooks/useGamificacao';
 import { responderQuestaoAvulsa } from '../hooks/useQuestoes';
 
@@ -118,6 +121,9 @@ export default function SimuladoPersonalizado() {
   };
 
   const questaoAtual = questoesQuiz[indiceAtual];
+  const [anotacoesAbertas, setAnotacoesAbertas] = useState(false);
+  const anotacao = useAnotacao(etapa === 'quiz' ? questaoAtual?.id : null);
+  const painelVisivel = anotacoesAbertas && etapa === 'quiz' && !!questaoAtual;
 
   const selecionarAlternativa = (letra) => {
     if (gabaritosRevelados[questaoAtual.id]) return; // Não muda se já revelou o gabarito
@@ -187,7 +193,7 @@ export default function SimuladoPersonalizado() {
     <div className="flex h-screen bg-slate-950 font-sans overflow-hidden">
       <Sidebar />
 
-      <main className="flex-1 flex flex-col h-screen overflow-hidden">
+      <main className={`flex-1 flex flex-col h-screen overflow-hidden ${painelVisivel ? 'md:pr-[460px]' : ''}`}>
         {/* HEADER */}
         <header className="h-16 bg-slate-900 border-b border-slate-800 px-6 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -292,9 +298,17 @@ export default function SimuladoPersonalizado() {
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Questão <strong className="text-white">{indiceAtual + 1}</strong> de {questoesQuiz.length}
                 </span>
-                <span className="px-3 py-1 bg-slate-900 border border-slate-800 text-brand-orange rounded-lg text-xs font-bold uppercase">
-                  {questaoAtual.dificuldade}
-                </span>
+                <div className="flex items-center gap-2">
+                  <BotaoAnotacoes
+                    escuro
+                    aberto={anotacoesAbertas}
+                    onClick={() => setAnotacoesAbertas((v) => !v)}
+                    temAnotacao={anotacao.existe}
+                  />
+                  <span className="px-3 py-1 bg-slate-900 border border-slate-800 text-brand-orange rounded-lg text-xs font-bold uppercase">
+                    {questaoAtual.dificuldade}
+                  </span>
+                </div>
               </div>
 
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 md:p-8 space-y-6 shadow-xl">
@@ -436,6 +450,17 @@ export default function SimuladoPersonalizado() {
           </div>
         )}
       </main>
+
+      {painelVisivel && (
+        <PainelAnotacoes
+          anotacao={anotacao}
+          numero={indiceAtual + 1}
+          questaoId={questaoAtual.id}
+          onFechar={() => setAnotacoesAbertas(false)}
+          flutuante
+          mostrarLinkLista={false}
+        />
+      )}
     </div>
   );
 }

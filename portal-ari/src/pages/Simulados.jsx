@@ -12,6 +12,9 @@ import {
 } from '../hooks/useSimulados';
 import { buscarQuestoesParaSimulado, aplicarGabarito } from '../hooks/useQuestoes';
 import RenderBlocos from '../components/RenderBlocos';
+import BotaoAnotacoes from '../components/BotaoAnotacoes';
+import PainelAnotacoes from '../components/PainelAnotacoes';
+import { useAnotacao } from '../hooks/useAnotacoes';
 import ResolucaoProfessor from '../components/ResolucaoProfessor';
 import { supabase } from '../lib/supabaseClient';
 
@@ -232,7 +235,12 @@ export default function Simulados() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modoResolucao, segundosRestantes]);
 
+  // Bloquinho de anotações da questão aberta (vale durante a prova e na revisão).
+  const [anotacoesAbertas, setAnotacoesAbertas] = useState(false);
+  const anotacao = useAnotacao(modoResolucao ? questoesProva[questaoAtual]?.id : null);
+
   const sairDaProva = () => {
+    setAnotacoesAbertas(false);
     setModoResolucao(false);
     setSimuladoAtivo(null);
     setQuestoesProva([]);
@@ -255,9 +263,10 @@ export default function Simulados() {
   if (modoResolucao) {
     const questao = questoesProva[questaoAtual];
     const respostaAluno = respostas[questao?.id];
+    const painelVisivel = anotacoesAbertas && !!questao && !(resultado && !visualizandoGabarito);
 
     return (
-      <div className="min-h-screen bg-slate-50 font-sans flex flex-col">
+      <div className={`min-h-screen bg-slate-50 font-sans flex flex-col ${painelVisivel ? 'md:pr-[460px]' : ''}`}>
         <header className="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-6 shrink-0 sticky top-0 z-10">
           <div className="flex items-center gap-4">
             <button
@@ -352,8 +361,13 @@ export default function Simulados() {
                       <span className="bg-slate-100 text-slate-600 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
                         {questao.materia}{questao.assunto ? ` · ${questao.assunto}` : ''}
                       </span>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 flex-wrap justify-end">
                         <span className="text-sm font-bold text-slate-400">Questão {questaoAtual + 1}</span>
+                        <BotaoAnotacoes
+                          aberto={anotacoesAbertas}
+                          onClick={() => setAnotacoesAbertas((v) => !v)}
+                          temAnotacao={anotacao.existe}
+                        />
                         
                         {resultado && (
                           <button
@@ -557,6 +571,17 @@ export default function Simulados() {
               </div>
             </div>
           </div>
+        )}
+
+        {painelVisivel && (
+          <PainelAnotacoes
+            anotacao={anotacao}
+            numero={questaoAtual + 1}
+            questaoId={questao.id}
+            onFechar={() => setAnotacoesAbertas(false)}
+            flutuante
+            mostrarLinkLista={false}
+          />
         )}
       </div>
     );

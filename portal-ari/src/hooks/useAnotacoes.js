@@ -4,26 +4,32 @@ import { anotacaoVazia, tracosValidos } from '../lib/tinta';
 
 const ESPERA_SALVAR = 1200; // ms parado antes de salvar sozinho
 
-async function gravar({ questaoId, texto, tracos }) {
+// Uma anotação é de uma questão (questao_id) ou de um conteúdo de pack (pack_item_id).
+const COLUNA = { questao: 'questao_id', pack: 'pack_item_id' };
+
+async function gravar({ alvoId, coluna, texto, tracos }) {
   if (anotacaoVazia(texto, tracos)) {
     // Apagou tudo: a anotação some (não fica um card vazio em Minhas Anotações).
-    return supabase.from('anotacoes').delete().eq('questao_id', questaoId);
+    return supabase.from('anotacoes').delete().eq(coluna, alvoId);
   }
   return supabase
     .from('anotacoes')
-    .upsert({ questao_id: questaoId, texto, tracos }, { onConflict: 'user_id,questao_id' });
+    .upsert({ [coluna]: alvoId, texto, tracos }, { onConflict: `user_id,${coluna}` });
 }
 
-// Anotação (texto + escrita à mão) do aluno para UMA questão, com salvamento automático.
+// Anotação (texto + escrita à mão) do aluno para UMA questão — ou, com tipo 'pack',
+// para um conteúdo de pack — com salvamento automático.
 // Trocar de questão salva na hora o que estava pendente na anterior.
-export function useAnotacao(questaoId) {
+export function useAnotacao(alvoId, tipo = 'questao') {
+  const questaoId = alvoId; // nome antigo, mantido no resto do hook
+  const coluna = COLUNA[tipo] ?? COLUNA.questao;
   const [texto, setTextoState] = useState('');
   const [tracos, setTracosState] = useState([]);
   const [status, setStatus] = useState('carregando'); // carregando | salvo | pendente | salvando | erro
   const [salvoEm, setSalvoEm] = useState(null);
   const [existe, setExiste] = useState(false);
 
-  const pendente = useRef(null); // { questaoId, texto, tracos } ainda não gravado
+  const pendente = useRef(null); // { alvoId, coluna, texto, tracos } ainda não gravado
   const timer = useRef(null);
   const atualRef = useRef({ texto: '', tracos: [] });
   const questaoIdRef = useRef(questaoId);
@@ -41,7 +47,7 @@ export function useAnotacao(questaoId) {
       setStatus('erro');
       return;
     }
-    if (dados.questaoId === questaoIdRef.current) {
+    if (dados.alvoId === questaoIdRef.current) {
       setExiste(!anotacaoVazia(dados.texto, dados.tracos));
       setSalvoEm(new Date());
       setStatus(pendente.current ? 'pendente' : 'salvo');
@@ -64,7 +70,7 @@ export function useAnotacao(questaoId) {
     supabase
       .from('anotacoes')
       .select('texto, tracos, updated_at')
-      .eq('questao_id', questaoId)
+      .eq(coluna, questaoId)
       .maybeSingle()
       .then(({ data, error }) => {
         if (!ativo) return;
@@ -83,14 +89,14 @@ export function useAnotacao(questaoId) {
         setStatus('salvo');
       });
     return () => { ativo = false; };
-  }, [questaoId, salvarAgora]);
+  }, [questaoId, coluna, salvarAgora]);
 
   // Saiu da tela: grava o que faltou.
   useEffect(() => () => { if (pendente.current) salvarAgora(); }, [salvarAgora]);
 
   const agendar = (novo) => {
     atualRef.current = novo;
-    pendente.current = { questaoId: questaoIdRef.current, ...novo };
+    pendente.current = { alvoId: questaoIdRef.current, coluna, ...novo };
     setStatus('pendente');
     clearTimeout(timer.current);
     timer.current = setTimeout(salvarAgora, ESPERA_SALVAR);
@@ -125,7 +131,7 @@ export function useMinhasAnotacoes() {
     setError(null);
     const { data, error } = await supabase
       .from('anotacoes')
-      .select('id, questao_id, texto, tracos, updated_at, questoes (*)')
+      .select('id, questao_id, pack_item_id, texto, tracos, updated_at, questoes (*), pack_itens (id, titulo, tipo, pack_price_id)')
       .order('updated_at', { ascending: false });
     if (error) {
       setError(error);
@@ -134,7 +140,8 @@ export function useMinhasAnotacoes() {
     }
     setAnotacoes(
       (data ?? [])
-        .filter((a) => a.questoes)
+        // questão apagada some; conteúdo de pack fica (mesmo com o pack expirado, a anotação é do aluno)
+        .filter((a) => a.questoes || a.pack_item_id)
         .map((a) => ({ ...a, tracos: tracosValidos(a.tracos) }))
         .filter((a) => !anotacaoVazia(a.texto, a.tracos))
     );

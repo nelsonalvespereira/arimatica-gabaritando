@@ -6,6 +6,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import ChatLivePack from '../components/ChatLivePack';
+import BotaoAnotacoes from '../components/BotaoAnotacoes';
+import PainelAnotacoes from '../components/PainelAnotacoes';
+import { useAnotacao } from '../hooks/useAnotacoes';
 import PlayerProtegido from '../components/PlayerProtegido';
 import AvisoInstalarApp from '../components/AvisoInstalarApp';
 import { usePackDetalhe, usePackItens, useRestante } from '../hooks/usePack';
@@ -141,6 +144,10 @@ export default function Pack() {
 
   // Item atual: o escolhido, ou o primeiro vídeo do pack (normalmente o aulão).
   const atual = todos.find((i) => i.id === atualId) ?? tocaveis[0] ?? todos[0] ?? null;
+
+  // Bloquinho de anotações do conteúdo aberto (aulão, lista de questões ou live).
+  const [anotacoesAbertas, setAnotacoesAbertas] = useState(false);
+  const anotacao = useAnotacao(atual?.id ?? null, 'pack');
   const posTocavel = atual ? tocaveis.findIndex((i) => i.id === atual.id) : -1;
   const anterior = posTocavel > 0 ? tocaveis[posTocavel - 1] : null;
   const proximo = posTocavel >= 0 && posTocavel < tocaveis.length - 1 ? tocaveis[posTocavel + 1] : null;
@@ -200,7 +207,7 @@ export default function Pack() {
   const totalItens = todos.length;
 
   return (
-    <div className="flex flex-col h-[100dvh] bg-slate-950 font-sans overflow-hidden">
+    <div className={`flex flex-col h-[100dvh] bg-slate-950 font-sans overflow-hidden ${anotacoesAbertas && atual ? 'md:pr-[460px]' : ''}`}>
       <AvisoInstalarApp />
       {/* TOPO: voltar, nome do pack, tempo restante */}
       <header className="h-16 bg-slate-900/80 border-b border-slate-800 px-4 md:px-6 flex items-center gap-3 md:gap-4 shrink-0">
@@ -303,6 +310,14 @@ export default function Pack() {
                     </div>
                     <h2 className="text-lg md:text-2xl font-black text-white leading-tight">{atual.titulo}</h2>
                   </div>
+
+                  <BotaoAnotacoes
+                    escuro
+                    aberto={anotacoesAbertas}
+                    onClick={() => setAnotacoesAbertas((v) => !v)}
+                    temAnotacao={anotacao.existe}
+                    className="self-start xl:self-center h-11 px-4 text-sm"
+                  />
 
                   {tocaveis.length > 1 && (
                     <div className="flex items-center gap-2 shrink-0">
@@ -446,6 +461,17 @@ export default function Pack() {
           </aside>
         )}
       </div>
+
+      {anotacoesAbertas && atual && (
+        <PainelAnotacoes
+          anotacao={anotacao}
+          questaoId={`pack-${atual.id}`}
+          titulo={`Anotações: ${atual.titulo}`}
+          onFechar={() => setAnotacoesAbertas(false)}
+          flutuante
+          mostrarLinkLista={false}
+        />
+      )}
     </div>
   );
 }

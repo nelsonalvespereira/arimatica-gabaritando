@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { NotebookPen, Loader2, Search, X, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { NotebookPen, Loader2, Search, X, ChevronRight, Package } from 'lucide-react';
 import Sidebar from './Sidebar';
 import QuestaoPreviewCard from '../components/QuestaoPreviewCard';
 import PainelAnotacoes from '../components/PainelAnotacoes';
@@ -13,6 +14,15 @@ function textoDaQuestao(q) {
   if (q?.enunciado) return q.enunciado;
   if (Array.isArray(q?.blocos_enunciado)) return blocosParaTexto(q.blocos_enunciado);
   return '';
+}
+
+const PACKS = '__packs__'; // filtro "Packs"
+const TIPO_PACK = { aulao: 'Aulão', questoes: 'Lista de questões', live: 'Live' };
+
+// Texto usado na busca e no card, para questão ou conteúdo de pack.
+function descricao(a) {
+  if (a.questoes) return textoDaQuestao(a.questoes) || 'Questão';
+  return a.pack_itens?.titulo || 'Conteúdo de pack';
 }
 
 function dataCurta(iso) {
@@ -30,26 +40,30 @@ export default function MinhasAnotacoes() {
   const { anotacoes, loading, error, recarregar } = useMinhasAnotacoes();
   const [busca, setBusca] = useState('');
   const [assunto, setAssunto] = useState('');
-  const [aberta, setAberta] = useState(null); // a questão aberta
+  const [aberta, setAberta] = useState(null); // a anotação aberta (de questão ou de pack)
   const [painelAberto, setPainelAberto] = useState(true);
-  const anotacao = useAnotacao(aberta?.id);
+  const ehPack = !!aberta?.pack_item_id;
+  const anotacao = useAnotacao(aberta ? (ehPack ? aberta.pack_item_id : aberta.questoes.id) : null, ehPack ? 'pack' : 'questao');
+  const questaoAberta = aberta?.questoes;
 
   const assuntos = useMemo(
-    () => [...new Set(anotacoes.map((a) => a.questoes.assunto).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    () => [...new Set(anotacoes.map((a) => a.questoes?.assunto).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     [anotacoes]
   );
+  const temPacks = anotacoes.some((a) => a.pack_item_id);
 
   const filtradas = useMemo(() => {
     const termo = semAcento(busca.trim());
     return anotacoes.filter((a) => {
-      if (assunto && a.questoes.assunto !== assunto) return false;
+      if (assunto === PACKS && !a.pack_item_id) return false;
+      if (assunto && assunto !== PACKS && a.questoes?.assunto !== assunto) return false;
       if (!termo) return true;
-      return semAcento(`${a.texto} ${a.questoes.assunto} ${a.questoes.materia} ${textoDaQuestao(a.questoes)}`).includes(termo);
+      return semAcento(`${a.texto} ${a.questoes?.assunto ?? ''} ${a.questoes?.materia ?? ''} ${descricao(a)}`).includes(termo);
     });
   }, [anotacoes, busca, assunto]);
 
   const abrir = (a) => {
-    setAberta(a.questoes);
+    setAberta(a);
     setPainelAberto(true);
   };
 
@@ -96,7 +110,7 @@ export default function MinhasAnotacoes() {
               </label>
             </div>
 
-            {assuntos.length > 1 && (
+            {assuntos.length + (temPacks ? 1 : 0) > 1 && (
               <div className="flex gap-2 flex-wrap">
                 <button type="button" onClick={() => setAssunto('')} className={chip(!assunto)}>Todos os assuntos</button>
                 {assuntos.map((a) => (
@@ -104,6 +118,11 @@ export default function MinhasAnotacoes() {
                     {a}
                   </button>
                 ))}
+                {temPacks && (
+                  <button type="button" onClick={() => setAssunto(assunto === PACKS ? '' : PACKS)} className={chip(assunto === PACKS)}>
+                    Packs
+                  </button>
+                )}
               </div>
             )}
 
@@ -143,19 +162,27 @@ export default function MinhasAnotacoes() {
                 >
                   <span className="flex items-center justify-between gap-2 w-full">
                     <span className="flex items-center gap-1.5 flex-wrap min-w-0">
-                      {a.questoes.assunto && (
-                        <span className="text-xs font-bold text-brand-orange bg-orange-50 px-2 py-0.5 rounded-md">{a.questoes.assunto}</span>
-                      )}
-                      {a.questoes.banca && (
-                        <span className="text-xs font-bold text-slate-500 bg-slate-50 px-2 py-0.5 rounded-md">
-                          {a.questoes.banca}{a.questoes.ano ? ` · ${a.questoes.ano}` : ''}
+                      {a.pack_item_id ? (
+                        <span className="text-xs font-bold text-white bg-slate-900 px-2 py-0.5 rounded-md flex items-center gap-1">
+                          <Package className="w-3 h-3" /> Pack · {TIPO_PACK[a.pack_itens?.tipo] ?? 'Conteúdo'}
                         </span>
+                      ) : (
+                        <>
+                          {a.questoes.assunto && (
+                            <span className="text-xs font-bold text-brand-orange bg-orange-50 px-2 py-0.5 rounded-md">{a.questoes.assunto}</span>
+                          )}
+                          {a.questoes.banca && (
+                            <span className="text-xs font-bold text-slate-500 bg-slate-50 px-2 py-0.5 rounded-md">
+                              {a.questoes.banca}{a.questoes.ano ? ` · ${a.questoes.ano}` : ''}
+                            </span>
+                          )}
+                        </>
                       )}
                     </span>
                     <span className="text-xs text-slate-500 shrink-0">{dataCurta(a.updated_at)}</span>
                   </span>
 
-                  <span className="text-sm font-semibold text-slate-600 line-clamp-2">{textoDaQuestao(a.questoes) || 'Questão'}</span>
+                  <span className="text-sm font-semibold text-slate-600 line-clamp-2">{descricao(a)}</span>
 
                   <span className="flex gap-3 items-start">
                     {a.texto.trim() && (
@@ -169,7 +196,7 @@ export default function MinhasAnotacoes() {
                   </span>
 
                   <span className="text-xs font-bold text-brand-orange flex items-center gap-1">
-                    Abrir questão e anotação <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    {a.pack_item_id ? 'Abrir anotação' : 'Abrir questão e anotação'} <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                   </span>
                 </button>
               ))}
@@ -203,19 +230,39 @@ export default function MinhasAnotacoes() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <QuestaoPreviewCard
-              materia={aberta.materia}
-              assunto={aberta.assunto}
-              dificuldade={aberta.dificuldade}
-              enunciado={aberta.enunciado}
-              blocosEnunciado={aberta.blocos_enunciado}
-              blocosEnunciadoInferior={aberta.blocos_enunciado_inferior}
-              imagemUrl={aberta.imagem_url}
-              alternativas={aberta.alternativas || []}
-              respostaCorreta={aberta.resposta_correta}
-              comentario={aberta.comentario}
-              resolucaoVideoUrl={aberta.video_resolucao_url || aberta.resolucao_video_url}
-            />
+            {questaoAberta ? (
+              <QuestaoPreviewCard
+                materia={questaoAberta.materia}
+                assunto={questaoAberta.assunto}
+                dificuldade={questaoAberta.dificuldade}
+                enunciado={questaoAberta.enunciado}
+                blocosEnunciado={questaoAberta.blocos_enunciado}
+                blocosEnunciadoInferior={questaoAberta.blocos_enunciado_inferior}
+                imagemUrl={questaoAberta.imagem_url}
+                alternativas={questaoAberta.alternativas || []}
+                respostaCorreta={questaoAberta.resposta_correta}
+                comentario={questaoAberta.comentario}
+                resolucaoVideoUrl={questaoAberta.video_resolucao_url || questaoAberta.resolucao_video_url}
+              />
+            ) : (
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <p className="text-xs font-bold text-brand-orange uppercase tracking-wider flex items-center gap-1.5">
+                  <Package className="w-3.5 h-3.5" /> Pack · {TIPO_PACK[aberta.pack_itens?.tipo] ?? 'Conteúdo'}
+                </p>
+                <h3 className="text-lg font-black text-slate-900 mt-1">{aberta.pack_itens?.titulo || 'Conteúdo de pack'}</h3>
+                {aberta.pack_itens?.pack_price_id ? (
+                  <Link
+                    to={`/pack/${encodeURIComponent(aberta.pack_itens.pack_price_id)}`}
+                    onClick={() => anotacao.salvarAgora()}
+                    className="inline-flex items-center gap-1 mt-3 text-sm font-bold text-brand-orange hover:underline"
+                  >
+                    Abrir no pack <ChevronRight className="w-4 h-4" />
+                  </Link>
+                ) : (
+                  <p className="text-sm text-slate-500 mt-2">O acesso a este pack terminou, mas sua anotação continua guardada aqui.</p>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -223,7 +270,8 @@ export default function MinhasAnotacoes() {
       {aberta && painelAberto && (
         <PainelAnotacoes
           anotacao={anotacao}
-          questaoId={aberta.id}
+          questaoId={ehPack ? `pack-${aberta.pack_item_id}` : aberta.questoes.id}
+          titulo={ehPack ? `Anotações: ${aberta.pack_itens?.titulo || 'conteúdo do pack'}` : undefined}
           onFechar={() => setPainelAberto(false)}
           flutuante
           mostrarLinkLista={false}
